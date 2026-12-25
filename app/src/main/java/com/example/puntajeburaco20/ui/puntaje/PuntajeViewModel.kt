@@ -1,9 +1,11 @@
 package com.example.puntajeburaco20.ui.puntaje
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.puntajeburaco20.R
+import com.example.puntajeburaco20.data.entrenamiento.EnviadorFotos
 import com.example.puntajeburaco20.data.vision.DetectorFichas
 import com.example.puntajeburaco20.di.IoDispatcher
 import com.example.puntajeburaco20.domain.model.CajaNormalizada
@@ -41,6 +43,7 @@ class PuntajeViewModel @Inject constructor(
     private val registrarResultado: RegistrarResultadoPartidaUseCase,
     private val calculadora: CalculadoraPuntosFichas,
     private val detector: DetectorFichas,
+    private val enviadorFotos: EnviadorFotos,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -75,12 +78,14 @@ class PuntajeViewModel @Inject constructor(
 
     /**
      * Foto sacada para contar las fichas. Mientras se analiza, [fichas] es `null`. Las fichas se
-     * pueden corregir a mano antes de sumarlas.
+     * pueden corregir a mano antes de sumarlas; [detectadas] guarda lo que vio el detector, sin
+     * corregir.
      */
     data class FotoFichas(
         val imagen: Bitmap,
         val fichas: List<FichaDetectada>? = null,
         val puntos: Int = 0,
+        val detectadas: List<FichaDetectada>? = null,
     ) {
         val analizando: Boolean get() = fichas == null
     }
@@ -102,6 +107,8 @@ class PuntajeViewModel @Inject constructor(
 
     val pantallaEncendida: StateFlow<Boolean> =
         preferencias.pantallaEncendida.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val enviarFotos = preferencias.enviarFotos.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _camaraActiva = MutableStateFlow(false)
     val camaraActiva: StateFlow<Boolean> = _camaraActiva.asStateFlow()
@@ -254,7 +261,9 @@ class PuntajeViewModel @Inject constructor(
             intentar { withContext(io) { detector.detectarFoto(imagen) } }
                 .onSuccess { fichas ->
                     // Si mientras tanto se descartó la foto (o se sacó otra), el resultado ya no sirve.
-                    if (_foto.value?.imagen === imagen) _foto.value = conFichas(FotoFichas(imagen), fichas)
+                    if (_foto.value?.imagen === imagen) {
+                        _foto.value = conFichas(FotoFichas(imagen, detectadas = fichas), fichas)
+                    }
                 }
                 .onFailure {
                     if (_foto.value?.imagen === imagen) _foto.value = null
@@ -303,8 +312,10 @@ class PuntajeViewModel @Inject constructor(
      */
     fun sumarFichasDetectadas(lado: LadoEquipo, restar: Boolean) {
         // Si hay una foto analizada se suma esa (con las correcciones); si no, lo último que se vio en vivo.
-        val fichas = _foto.value?.fichas ?: ultimaDeteccion
+        val foto = _foto.value
+        val fichas = foto?.fichas ?: ultimaDeteccion
         cerrarCamara()
+        if (foto != null) enviarParaEntrenar(foto)
         if (fichas.isEmpty()) {
             _eventos.trySend(Evento.Mensaje(UiText.de(R.string.mensaje_sin_detecciones)))
             return
@@ -313,6 +324,22 @@ class PuntajeViewModel @Inject constructor(
         _eventos.trySend(Evento.SumarPuntosDetectados(lado, if (restar) -puntos else puntos))
         val aviso = if (restar) R.plurals.mensaje_puntos_restados else R.plurals.mensaje_puntos_detectados
         _eventos.trySend(Evento.Mensaje(UiText.Plural(aviso, puntos)))
+    }
+
+    /**
+     * Las fotos que se suman, con lo que se corrigió, sirven para reentrenar el detector. Lo que se
+     * suma desde la vista en vivo no: es de baja resolución y no se pudo corregir.
+     */
+    private fun enviarParaEntrenar(foto: FotoFichas) {
+        val detectadas = foto.detectadas ?: return
+        val finales = foto.fichas ?: return
+        if (!enviadorFotos.disponible || !enviarFotos.value) return
+        if (detectadas.isEmpty() && finales.isEmpty()) return
+        viewModelScope.launch {
+            // Si falla no se avisa: no cambia nada de la partida, solo esa foto no llega.
+            intentar { withContext(io) { enviadorFotos.encolar(foto.imagen, detectadas, finales) } }
+                .onFailure { Log.w("PuntajeBuraco", "No se pudo guardar la foto para enviar", it) }
+        }
     }
 
     private fun cerrarCamara() {

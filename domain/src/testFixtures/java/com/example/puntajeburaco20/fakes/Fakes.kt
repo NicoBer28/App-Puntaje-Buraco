@@ -460,6 +460,12 @@ class FakePreferenciasRepository(
         pantallaEncendida.value = encendida
     }
 
+    override val enviarFotos = MutableStateFlow(true)
+
+    override suspend fun cambiarEnviarFotos(enviar: Boolean) {
+        enviarFotos.value = enviar
+    }
+
     override val recorridosVistos = MutableStateFlow(recorridosVistos)
 
     override suspend fun marcarRecorridoVisto(recorrido: Recorrido) {

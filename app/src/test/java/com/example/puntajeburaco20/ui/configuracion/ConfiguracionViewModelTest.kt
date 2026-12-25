@@ -2,11 +2,14 @@ package com.example.puntajeburaco20.ui.configuracion
 
 import com.example.puntajeburaco20.domain.model.LimitePuntos
 import com.example.puntajeburaco20.domain.model.ModoTema
+import com.example.puntajeburaco20.fakes.FakeEnviadorFotos
 import com.example.puntajeburaco20.fakes.FakePreferenciasRepository
 import com.example.puntajeburaco20.fakes.MainDispatcherRule
 import com.example.puntajeburaco20.ui.configuracion.ConfiguracionViewModel.Estado
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -17,9 +20,12 @@ class ConfiguracionViewModelTest {
 
     private val preferencias = FakePreferenciasRepository()
 
+    /** Sin adónde enviar fotos, como un build sin la configuración del envío. */
+    private val enviador = FakeEnviadorFotos(disponible = false)
+
     @Test
     fun `de fabrica sigue al sistema, sin limite y sin dejar la pantalla encendida`() = runTest {
-        val viewModel = ConfiguracionViewModel(preferencias)
+        val viewModel = ConfiguracionViewModel(preferencias, enviador)
 
         assertEquals(
             Estado(ModoTema.SISTEMA, LimitePuntos(puntos = 3000, activo = false), pantallaEncendida = false),
@@ -29,7 +35,7 @@ class ConfiguracionViewModelTest {
 
     @Test
     fun `cambiar el tema lo guarda y lo refleja`() = runTest {
-        val viewModel = ConfiguracionViewModel(preferencias)
+        val viewModel = ConfiguracionViewModel(preferencias, enviador)
 
         viewModel.cambiarTema(ModoTema.OSCURO)
 
@@ -39,7 +45,7 @@ class ConfiguracionViewModelTest {
 
     @Test
     fun `activar el limite y cambiar sus puntos no se pisan entre si`() = runTest {
-        val viewModel = ConfiguracionViewModel(preferencias)
+        val viewModel = ConfiguracionViewModel(preferencias, enviador)
 
         viewModel.activarLimite(true)
         viewModel.cambiarLimite(2000)
@@ -51,7 +57,7 @@ class ConfiguracionViewModelTest {
 
     @Test
     fun `un limite fuera de rango se ignora y queda el anterior`() = runTest {
-        val viewModel = ConfiguracionViewModel(preferencias)
+        val viewModel = ConfiguracionViewModel(preferencias, enviador)
 
         viewModel.cambiarLimite(99)
         viewModel.cambiarLimite(1_000_000)
@@ -65,11 +71,29 @@ class ConfiguracionViewModelTest {
 
     @Test
     fun `dejar la pantalla encendida se guarda y se refleja`() = runTest {
-        val viewModel = ConfiguracionViewModel(preferencias)
+        val viewModel = ConfiguracionViewModel(preferencias, enviador)
 
         viewModel.cambiarPantallaEncendida(true)
 
         assertEquals(true, preferencias.pantallaEncendida.value)
         assertEquals(true, viewModel.estado.value?.pantallaEncendida)
+    }
+
+    @Test
+    fun `sin adonde enviar fotos la opcion no se muestra`() = runTest {
+        val viewModel = ConfiguracionViewModel(preferencias, enviador)
+
+        assertNull(viewModel.estado.value?.enviarFotos)
+    }
+
+    @Test
+    fun `con adonde enviar, las fotos se envian de fabrica y se puede dejar de enviarlas`() = runTest {
+        val viewModel = ConfiguracionViewModel(preferencias, FakeEnviadorFotos(disponible = true))
+        assertEquals(true, viewModel.estado.value?.enviarFotos)
+
+        viewModel.cambiarEnviarFotos(false)
+
+        assertFalse(preferencias.enviarFotos.value)
+        assertEquals(false, viewModel.estado.value?.enviarFotos)
     }
 }

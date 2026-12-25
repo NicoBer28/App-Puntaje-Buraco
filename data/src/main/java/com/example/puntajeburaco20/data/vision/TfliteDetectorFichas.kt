@@ -22,8 +22,7 @@ import javax.inject.Singleton
 
 /**
  * Detector basado en un modelo YOLO exportado a LiteRT (ex TensorFlow Lite). Espera en `assets/`
- * el modelo ([ARCHIVO_MODELO]) y sus etiquetas ([ARCHIVO_ETIQUETAS]), una por línea y en el mismo
- * orden que las clases del modelo.
+ * el modelo ([ARCHIVO_MODELO]) y sus etiquetas ([EtiquetasModelo.ARCHIVO]).
  *
  * El modelo y sus buffers se comparten entre [detectar] y [detectarFoto], así que los métodos
  * públicos están sincronizados: el intérprete de LiteRT no se puede usar desde dos hilos a la vez.
@@ -67,11 +66,9 @@ class TfliteDetectorFichas @Inject constructor(
         )
         val formaEntrada = interprete.getInputTensor(0).shape() // [1, alto, ancho, 3]
         val formaSalida = interprete.getOutputTensor(0).shape() // [1, canales, elementos]
-        val etiquetas = context.assets.open(ARCHIVO_ETIQUETAS).bufferedReader().useLines { lineas ->
-            lineas.map { it.trim() }.takeWhile { it.isNotEmpty() }.toList()
-        }
+        val etiquetas = EtiquetasModelo.leer(context)
         check(etiquetas.size == formaSalida[1] - CANALES_CAJA) {
-            "$ARCHIVO_ETIQUETAS tiene ${etiquetas.size} etiquetas y el modelo ${formaSalida[1] - CANALES_CAJA} clases"
+            "${EtiquetasModelo.ARCHIVO} tiene ${etiquetas.size} etiquetas y el modelo ${formaSalida[1] - CANALES_CAJA} clases"
         }
 
         modelo = Modelo(
@@ -268,7 +265,6 @@ class TfliteDetectorFichas @Inject constructor(
 
     private companion object {
         const val ARCHIVO_MODELO = "best_float32.tflite"
-        const val ARCHIVO_ETIQUETAS = "labels.txt"
         const val HILOS = 4
         const val CANALES_COLOR = 3
         const val MAXIMO_COLOR = 255f

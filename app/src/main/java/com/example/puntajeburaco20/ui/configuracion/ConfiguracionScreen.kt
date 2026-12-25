@@ -133,6 +133,18 @@ fun ConfiguracionScreen(
                     tag = "interruptorPantalla",
                 )
             }
+            actual.enviarFotos?.let { enviar ->
+                Tarjeta {
+                    TituloSeccion(stringResource(R.string.seccion_deteccion))
+                    FilaInterruptor(
+                        titulo = stringResource(R.string.opcion_enviar_fotos),
+                        detalle = stringResource(R.string.opcion_enviar_fotos_detalle),
+                        activo = enviar,
+                        alCambiar = viewModel::cambiarEnviarFotos,
+                        tag = "interruptorEnviarFotos",
+                    )
+                }
+            }
         }
     }
 }

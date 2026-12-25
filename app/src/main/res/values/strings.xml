@@ -129,6 +129,9 @@
     <string name="limite_rango">Entre %1$d y %2$d</string>
     <string name="opcion_pantalla_encendida">Mantener la pantalla encendida</string>
     <string name="opcion_pantalla_encendida_detalle">Mientras hay una partida en juego.</string>
+    <string name="seccion_deteccion">Detección de fichas</string>
+    <string name="opcion_enviar_fotos">Enviar fotos para mejorar la detección</string>
+    <string name="opcion_enviar_fotos_detalle">Cuando sumás fichas desde una foto, se envía con tus correcciones para entrenar el reconocimiento. Solo con Wi-Fi, y sin datos de tu cuenta.</string>
     <string name="opcion_ayuda">Ayuda</string>
     <string name="opcion_ayuda_detalle">Volver a ver el recorrido de la app</string>
     <string name="accion_cerrar_sesion">Cerrar sesión</string>

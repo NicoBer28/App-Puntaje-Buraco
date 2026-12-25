@@ -56,6 +56,15 @@ class DataStorePreferenciasRepository @Inject constructor(
         preferencias.edit { it[CLAVE_PANTALLA_ENCENDIDA] = encendida }
     }
 
+    /** De fábrica se envían: la opción aparece en Configuración para quien no quiera. */
+    override val enviarFotos: Flow<Boolean> = preferencias.datosSeguros()
+        .map { guardadas -> guardadas[CLAVE_ENVIAR_FOTOS] ?: true }
+        .distinctUntilChanged()
+
+    override suspend fun cambiarEnviarFotos(enviar: Boolean) {
+        preferencias.edit { it[CLAVE_ENVIAR_FOTOS] = enviar }
+    }
+
     /** Un nombre desconocido (de otra versión de la app) se ignora. */
     override val recorridosVistos: Flow<Set<Recorrido>> = preferencias.datosSeguros()
         .map { guardadas ->
@@ -77,6 +86,7 @@ class DataStorePreferenciasRepository @Inject constructor(
         val CLAVE_LIMITE_PUNTOS = intPreferencesKey("limitePuntos")
         val CLAVE_LIMITE_ACTIVO = booleanPreferencesKey("limiteActivo")
         val CLAVE_PANTALLA_ENCENDIDA = booleanPreferencesKey("pantallaEncendida")
+        val CLAVE_ENVIAR_FOTOS = booleanPreferencesKey("enviarFotos")
         val CLAVE_RECORRIDOS_VISTOS = stringSetPreferencesKey("recorridosVistos")
     }
 }

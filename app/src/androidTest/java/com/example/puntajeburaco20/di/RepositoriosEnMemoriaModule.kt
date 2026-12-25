@@ -1,6 +1,7 @@
 package com.example.puntajeburaco20.di
 
 import android.graphics.Bitmap
+import com.example.puntajeburaco20.data.entrenamiento.EnviadorFotos
 import com.example.puntajeburaco20.data.vision.DetectorFichas
 import com.example.puntajeburaco20.domain.model.FichaDetectada
 import com.example.puntajeburaco20.domain.model.Recorrido
@@ -94,5 +95,12 @@ object RepositoriosEnMemoriaModule {
     fun detectorFichas(): DetectorFichas = object : DetectorFichas {
         override fun preparar() = throw IOException("Sin modelo en los tests")
         override fun detectar(imagen: Bitmap, rotacion: Int): List<FichaDetectada> = emptyList()
+    }
+
+    /** Los tests no mandan fotos a ningún lado. */
+    @Provides
+    fun enviadorFotos(): EnviadorFotos = object : EnviadorFotos {
+        override val disponible = false
+        override fun encolar(foto: Bitmap, detectadas: List<FichaDetectada>, finales: List<FichaDetectada>) = Unit
     }
 }

@@ -1,6 +1,8 @@
 package com.example.puntajeburaco20.di
 
 import com.example.puntajeburaco20.data.auth.FirebaseAuthRepository
+import com.example.puntajeburaco20.data.entrenamiento.EnviadorFotos
+import com.example.puntajeburaco20.data.entrenamiento.WorkManagerEnviadorFotos
 import com.example.puntajeburaco20.data.firestore.FirestoreEstadisticasRepository
 import com.example.puntajeburaco20.data.firestore.FirestorePartidasJugadasRepository
 import com.example.puntajeburaco20.data.firestore.FirestoreSincronizacionRepository
@@ -58,4 +60,7 @@ abstract class DataModule {
 
     @Binds
     abstract fun detectorFichas(impl: TfliteDetectorFichas): DetectorFichas
+
+    @Binds
+    abstract fun enviadorFotos(impl: WorkManagerEnviadorFotos): EnviadorFotos
 }

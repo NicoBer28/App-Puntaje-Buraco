@@ -23,6 +23,14 @@ interface PreferenciasRepository {
 
     suspend fun cambiarPantallaEncendida(encendida: Boolean)
 
+    /**
+     * Si las fotos de fichas que se suman se envían, con lo que se corrigió a mano, para reentrenar
+     * el detector. Emite de nuevo cada vez que cambia.
+     */
+    val enviarFotos: Flow<Boolean>
+
+    suspend fun cambiarEnviarFotos(enviar: Boolean)
+
     /** Los recorridos de ayuda que ya se mostraron. Emite de nuevo cada vez que cambia. */
     val recorridosVistos: Flow<Set<Recorrido>>
 

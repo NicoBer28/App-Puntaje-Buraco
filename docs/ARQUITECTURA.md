@@ -47,7 +47,9 @@ data/     (módulo :data, paquete com.example.puntajeburaco20.data)
 │                             + EsquemaFirestore
 ├── local/                    Partida en curso, preferencias y sesión de la versión anterior
 │                             (DataStore)
-└── vision/                   DetectorFichas (interfaz), TfliteDetectorFichas (YOLO sobre LiteRT) y Recortes
+├── vision/                   DetectorFichas (interfaz), TfliteDetectorFichas (YOLO sobre LiteRT) y Recortes
+└── entrenamiento/            Envío de fotos corregidas para reentrenar el detector: cola en disco y
+                              WorkManager (ver scripts/envio-fotos/README.md)
 
 app/      (módulo :app, paquete com.example.puntajeburaco20)
 ├── PuntajeBuracoApp.kt       Application (punto de entrada de Hilt)

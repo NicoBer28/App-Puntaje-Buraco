@@ -3,6 +3,7 @@ package com.example.puntajeburaco20.ui.configuracion
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.puntajeburaco20.R
+import com.example.puntajeburaco20.data.entrenamiento.EnviadorFotos
 import com.example.puntajeburaco20.domain.model.LimitePuntos
 import com.example.puntajeburaco20.domain.model.ModoTema
 import com.example.puntajeburaco20.domain.repository.PreferenciasRepository
@@ -22,16 +23,22 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
-/** Ajustes de la app en este dispositivo: el tema, el límite de puntos y la pantalla encendida. */
+/**
+ * Ajustes de la app en este dispositivo: el tema, el límite de puntos, la pantalla encendida y el
+ * envío de fotos para mejorar la detección.
+ */
 @HiltViewModel
 class ConfiguracionViewModel @Inject constructor(
     private val preferencias: PreferenciasRepository,
+    private val enviadorFotos: EnviadorFotos,
 ) : ViewModel() {
 
     data class Estado(
         val modoTema: ModoTema,
         val limite: LimitePuntos,
         val pantallaEncendida: Boolean,
+        /** `null` si este build no tiene adónde enviar fotos: entonces la opción no se muestra. */
+        val enviarFotos: Boolean? = null,
     )
 
     sealed interface Evento {
@@ -40,7 +47,14 @@ class ConfiguracionViewModel @Inject constructor(
 
     /** `null` hasta que se leen las preferencias guardadas. */
     val estado: StateFlow<Estado?> =
-        combine(preferencias.modoTema, preferencias.limitePuntos, preferencias.pantallaEncendida, ::Estado)
+        combine(
+            preferencias.modoTema,
+            preferencias.limitePuntos,
+            preferencias.pantallaEncendida,
+            preferencias.enviarFotos,
+        ) { modoTema, limite, pantallaEncendida, enviarFotos ->
+            Estado(modoTema, limite, pantallaEncendida, enviarFotos.takeIf { enviadorFotos.disponible })
+        }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _eventos = Channel<Evento>(Channel.BUFFERED)
@@ -62,6 +76,8 @@ class ConfiguracionViewModel @Inject constructor(
     }
 
     fun cambiarPantallaEncendida(encendida: Boolean) = guardar { preferencias.cambiarPantallaEncendida(encendida) }
+
+    fun cambiarEnviarFotos(enviar: Boolean) = guardar { preferencias.cambiarEnviarFotos(enviar) }
 
     private fun guardar(cambio: suspend () -> Unit) {
         viewModelScope.launch {

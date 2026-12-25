@@ -9,13 +9,25 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// Host de los emuladores de Firebase para el build de debug (ver docs/ARQUITECTURA.md). Se indica
-// con -PemuladoresFirebase=10.0.2.2 o con esa misma clave en local.properties. Sin él, la app usa
-// el proyecto real.
-val hostEmuladores: String? = providers.gradleProperty("emuladoresFirebase").orNull
-    ?: rootProject.file("local.properties").takeIf { it.exists() }?.let { archivo ->
-        Properties().apply { archivo.inputStream().use(::load) }.getProperty("emuladoresFirebase")
-    }
+val propiedadesLocales: Properties? = rootProject.file("local.properties").takeIf { it.exists() }?.let { archivo ->
+    Properties().apply { archivo.inputStream().use(::load) }
+}
+
+/** Un valor que se indica con -P<nombre>=... o con esa misma clave en local.properties (que no se versiona). */
+fun propiedadLocal(nombre: String): String? =
+    providers.gradleProperty(nombre).orNull ?: propiedadesLocales?.getProperty(nombre)
+
+/** El valor como literal de Java para un campo de BuildConfig, o null si no está. */
+fun comoCampo(valor: String?): String = valor?.let { "\"$it\"" } ?: "null"
+
+// Host de los emuladores de Firebase para el build de debug (ver docs/ARQUITECTURA.md), por ejemplo
+// emuladoresFirebase=10.0.2.2. Sin él, la app usa el proyecto real.
+val hostEmuladores: String? = propiedadLocal("emuladoresFirebase")
+
+// Adónde se mandan las fotos para reentrenar el detector (ver scripts/envio-fotos/README.md). Sin
+// las dos, la app no envía nada y la opción no aparece en Configuración.
+val urlEnvioFotos: String? = propiedadLocal("urlEnvioFotos")
+val claveEnvioFotos: String? = propiedadLocal("claveEnvioFotos")
 
 android {
     namespace = "com.example.puntajeburaco20.data"
@@ -25,11 +37,13 @@ android {
         minSdk = 24
         consumerProguardFiles("consumer-rules.pro")
         buildConfigField("String", "HOST_EMULADORES", "null")
+        buildConfigField("String", "URL_ENVIO_FOTOS", comoCampo(urlEnvioFotos))
+        buildConfigField("String", "CLAVE_ENVIO_FOTOS", comoCampo(claveEnvioFotos))
     }
 
     buildTypes {
         debug {
-            buildConfigField("String", "HOST_EMULADORES", hostEmuladores?.let { "\"$it\"" } ?: "null")
+            buildConfigField("String", "HOST_EMULADORES", comoCampo(hostEmuladores))
         }
     }
 
@@ -55,6 +69,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

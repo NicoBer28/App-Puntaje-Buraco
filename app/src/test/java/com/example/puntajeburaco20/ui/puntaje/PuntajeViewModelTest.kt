@@ -1,6 +1,9 @@
 package com.example.puntajeburaco20.ui.puntaje
 
+import android.graphics.Bitmap
 import com.example.puntajeburaco20.R
+import com.example.puntajeburaco20.domain.model.CajaNormalizada
+import com.example.puntajeburaco20.domain.model.FichaDetectada
 import com.example.puntajeburaco20.domain.model.Jugador
 import com.example.puntajeburaco20.domain.model.LadoEquipo
 import com.example.puntajeburaco20.domain.model.LimitePuntos
@@ -9,6 +12,7 @@ import com.example.puntajeburaco20.domain.model.PuntajeRonda
 import com.example.puntajeburaco20.domain.service.CalculadoraPuntosFichas
 import com.example.puntajeburaco20.domain.usecase.RegistrarResultadoPartidaUseCase
 import com.example.puntajeburaco20.fakes.FakeDetectorFichas
+import com.example.puntajeburaco20.fakes.FakeEnviadorFotos
 import com.example.puntajeburaco20.fakes.FakePartidaEnCursoRepository
 import com.example.puntajeburaco20.fakes.FakePartidasJugadasRepository
 import com.example.puntajeburaco20.fakes.FakePreferenciasRepository
@@ -42,6 +46,7 @@ class PuntajeViewModelTest {
     private val partidasJugadas = FakePartidasJugadasRepository()
     private val detector = FakeDetectorFichas()
     private val preferencias = FakePreferenciasRepository()
+    private val enviador = FakeEnviadorFotos()
 
     private fun crearViewModel() = PuntajeViewModel(
         partidaEnCurso = repositorio,
@@ -49,6 +54,7 @@ class PuntajeViewModelTest {
         registrarResultado = RegistrarResultadoPartidaUseCase(partidasJugadas),
         calculadora = CalculadoraPuntosFichas(),
         detector = detector,
+        enviadorFotos = enviador,
         io = mainDispatcherRule.dispatcher,
     )
 
@@ -305,5 +311,74 @@ class PuntajeViewModelTest {
 
         assertFalse(viewModel.camaraActiva.value)
         assertEquals(Evento.Mensaje(UiText.de(R.string.mensaje_sin_detecciones)), eventos.last())
+    }
+
+    // --- Envío de fotos para reentrenar ------------------------------------------------------
+
+    private val caja = CajaNormalizada(0.1f, 0.1f, 0.2f, 0.3f)
+    private val cinco = FichaDetectada("5", 0.9f, caja)
+
+    /** Bitmap no se puede construir en la JVM: alcanza con una instancia para comparar identidad. */
+    private fun bitmapDePrueba(): Bitmap {
+        val clase = Class.forName("sun.misc.Unsafe")
+        val unsafe = clase.getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
+        return clase.getMethod("allocateInstance", Class::class.java).invoke(unsafe, Bitmap::class.java) as Bitmap
+    }
+
+    @Test
+    fun `al sumar una foto corregida se encola con lo detectado y lo corregido`() = runTest {
+        detector.fichas = listOf(cinco)
+        val viewModel = crearViewModel()
+        val foto = bitmapDePrueba()
+        viewModel.abrirCamara()
+        viewModel.analizarFoto(foto)
+
+        viewModel.corregirFicha(0, "3")
+        viewModel.sumarFichasDetectadas(LadoEquipo.UNO, restar = false)
+
+        val encolada = enviador.encoladas.single()
+        assertTrue(encolada.foto === foto)
+        assertEquals(listOf(cinco), encolada.detectadas)
+        assertEquals(listOf("3"), encolada.finales.map { it.etiqueta })
+    }
+
+    @Test
+    fun `una foto en la que se quitaron todas las fichas tambien se encola`() = runTest {
+        detector.fichas = listOf(cinco)
+        val viewModel = crearViewModel()
+        viewModel.abrirCamara()
+        viewModel.analizarFoto(bitmapDePrueba())
+
+        viewModel.corregirFicha(0, null)
+        viewModel.sumarFichasDetectadas(LadoEquipo.UNO, restar = false)
+
+        assertEquals(emptyList<FichaDetectada>(), enviador.encoladas.single().finales)
+    }
+
+    @Test
+    fun `si se eligio no enviar fotos no se encola nada`() = runTest {
+        preferencias.enviarFotos.value = false
+        detector.fichas = listOf(cinco)
+        val viewModel = crearViewModel()
+        viewModel.abrirCamara()
+        viewModel.analizarFoto(bitmapDePrueba())
+
+        viewModel.sumarFichasDetectadas(LadoEquipo.UNO, restar = false)
+
+        assertTrue(enviador.encoladas.isEmpty())
+    }
+
+    @Test
+    fun `lo que se suma desde la vista en vivo, o una foto descartada, no se encola`() = runTest {
+        detector.fichas = listOf(cinco)
+        val viewModel = crearViewModel()
+        viewModel.abrirCamara()
+        viewModel.analizarFoto(bitmapDePrueba())
+        viewModel.descartarFoto()
+        viewModel.analizarImagen(bitmapDePrueba(), rotacion = 0)
+
+        viewModel.sumarFichasDetectadas(LadoEquipo.UNO, restar = false)
+
+        assertTrue(enviador.encoladas.isEmpty())
     }
 }
