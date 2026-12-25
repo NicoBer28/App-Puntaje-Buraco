@@ -35,3 +35,6 @@ scripts/firestore/respaldos/
 
 # Scripts de Python (detección de fichas)
 __pycache__/
+
+# Modelo de detección (44 MB): se copia a mano, ver docs/DETECCION_FICHAS.md
+app/src/main/assets/*.tflite

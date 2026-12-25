@@ -16,6 +16,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -131,6 +134,7 @@ fun PuntajeScreen(
     val foto by viewModel.foto.collectAsStateWithLifecycle()
     val mensajero = rememberMensajero()
     val context = LocalContext.current
+    val focoActual = LocalFocusManager.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var dialogo by remember { mutableStateOf<Dialogo?>(null) }
     // Cada aviso de quién empieza hace latir el chip del marcador.
@@ -180,6 +184,8 @@ fun PuntajeScreen(
     val nombreDos = actual.equipoDos.nombreVisible()
     if (pantallaEncendida && !actual.terminada) MantenerPantallaEncendida()
     val sumarRonda = {
+        // Al sumar, el campo que se estaba editando deja de estar seleccionado.
+        focoActual.clearFocus()
         viewModel.sumarRonda(PuntajeViewModel.RondaIngresada(baseUno, puntosUno, baseDos, puntosDos))
     }
 
@@ -187,6 +193,8 @@ fun PuntajeScreen(
     RecorridoGuiado(Recorrido.PARTIDA, PasosPartida, habilitado = !actual.terminada && !camaraActiva) {
         PantallaBuraco(
             mensajero = mensajero,
+            // Tocar fuera de los campos deselecciona el que estaba en edición.
+            modifier = Modifier.pointerInput(Unit) { detectTapGestures { focoActual.clearFocus() } },
             encabezado = {
                 Encabezado(
                     titulo = if (actual.terminada) {

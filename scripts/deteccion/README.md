@@ -11,6 +11,18 @@ actual. Ver [docs/DETECCION_FICHAS.md](../../docs/DETECCION_FICHAS.md) para el p
 | `recortar_dataset.py` | Corta las fotos en recortes a la escala que usa la app | opencv |
 | `evaluar.py` | Mide un modelo como lo usa la app, o preetiqueta fotos nuevas | ultralytics |
 
+## 0. Exportar el dataset a resolución completa y sin aumentos
+
+El dataset con el que se entrenó el modelo de diciembre de 2025 (`data_1.zip`: 127 fotos × 3
+variantes = 381 imágenes) salió de Roboflow **estirado a 640x640 y con aumentos**, entre ellos
+espejado horizontal. Para estos scripts hace falta otra exportación:
+
+- Generar en Roboflow una versión nueva **sin Resize** (o con un tamaño grande, tipo 3000 px) y
+  **sin Augmentations**. Exportarla en formato YOLOv8.
+- Los aumentos los hace YOLO al entrenar (con `fliplr=0`, ver el paso 4). Si se dejan los de
+  Roboflow, vuelven a entrar fichas espejadas.
+- Con imágenes de 640x640, `recortar_dataset.py` no sirve: no hay resolución para recortar.
+
 ## 1. Conseguir fotos reales de juegos con muchas fichas
 
 Es lo que más ayuda. El modelo actual vio sobre todo fotos de una a quince fichas grandes; lo que

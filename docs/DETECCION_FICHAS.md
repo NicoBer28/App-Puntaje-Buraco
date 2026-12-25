@@ -57,7 +57,8 @@ Hechas fuera del teléfono, con el mismo modelo y la misma lógica que la app (r
 Python), sobre dos conjuntos con las fichas contadas a mano:
 
 - **Fotos reales**: las 36 de `fotos_fichasburako` (132 fichas; la mayoría con una sola ficha
-  grande, siete con 3 a 32 fichas). Probablemente parte de ellas se usó para entrenar.
+  grande, siete con 3 a 32 fichas). Todas están en el dataset de entrenamiento, así que
+  esos números son optimistas: miden fotos que el modelo ya vio.
 - **Sintéticas**: 18 fotos de 4032x3024 armadas con fichas recortadas de esas fotos, en filas
   pegadas: una fila de 50, dos de 30, tres de 20, etc. (833 fichas).
 
